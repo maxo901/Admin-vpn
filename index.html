@@ -88,6 +88,8 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
 const $=id=>document.getElementById(id);
 const LINK=/(vmess|vless|trojan|ss|socks5?|wireguard|wg):\/\/.+/i;
 let token='',api='',branch='';
+const KEY='maxo-admin';
+const remember=raw=>{try{localStorage.setItem(KEY,JSON.stringify({token,raw}))}catch(e){say('مرورگر اجازه ذخیره نداد')}};
 let items=[],tab='all',picked=new Set();
 let timer;const say=m=>{$('msg').textContent=m;$('msg').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('msg').classList.remove('show'),3500)};
 const links=t=>t.split(/\r?\n/).map(l=>(l.match(LINK)||[''])[0].trim()).filter(Boolean);
@@ -195,14 +197,16 @@ async function connect(newToken,raw){
   const old=[token,api,branch];token=newToken;api=t.api;branch=t.branch;
   try{show((await read()).text)}catch(e){[token,api,branch]=old;throw e}
 }
-function login(){run(async()=>{await connect($('token').value.trim(),$('raw').value);$('token').value='';$('login').classList.add('hide');$('panel').classList.remove('hide')},'وارد شدی')}
+function login(){run(async()=>{await connect($('token').value.trim(),$('raw').value);remember($('raw').value);$('token').value='';$('login').classList.add('hide');$('panel').classList.remove('hide')},'وارد شدی')}
 function openSettings(){$('token2').value='';$('raw2').value=$('raw').value;$('settings').showModal()}
 function applySettings(){const t=$('token2').value.trim()||token,raw=$('raw2').value;$('settings').close();
-  run(async()=>{await connect(t,raw);$('raw').value=raw;picked.clear();draw()},'ذخیره شد')}
+  run(async()=>{await connect(t,raw);$('raw').value=raw;remember(raw);picked.clear();draw()},'ذخیره شد')}
 function add(){
   const fresh=links($('new').value);
   if(!fresh.length){say('کانفیگی پیدا نشد');return}
   run(async()=>{await save(a=>{const have=new Set(a.map(linkOf));return a.concat([...new Set(fresh)].filter(l=>!have.has(l)))});$('new').value='';preview()},'اضافه شد');
 }
-function logout(){token='';location.reload()}
+function logout(){token='';try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
+/* token and link are typed once and kept in this browser until logout */
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved){$('token').value=saved.token;$('raw').value=saved.raw;login()}}catch(e){}
 </script></body></html>
